@@ -1,0 +1,281 @@
+openapi: 3.1.0
+info:
+  title: API de gestión de eventos
+  version: v1
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      summary: Registrar participante
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Registro' } } }
+      responses:
+        '201':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Usuario' } } }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '409': { $ref: '#/components/responses/Duplicado' }
+  /auth/login:
+    post:
+      summary: Iniciar sesión
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/Login' } } }
+      responses:
+        '200':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Token' } } }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /auth/me:
+    get:
+      summary: Obtener el usuario autenticado
+      responses:
+        '200':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Usuario' } } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /auth/logout:
+    post:
+      summary: Revocar el token actual
+      responses:
+        '204': { description: Operación completada sin contenido }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /api/v1/eventos:
+    get:
+      summary: Listar eventos paginados
+      parameters:
+        - { name: page, in: query, required: false, schema: { type: integer } }
+        - { name: size, in: query, required: false, schema: { type: integer } }
+        - { name: sort, in: query, required: false, schema: { type: string } }
+      responses:
+        '200':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/PaginaEventos' } } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+    post:
+      summary: Crear evento
+      description: Requiere el rol ORGANIZADOR.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EventoSolicitud' } } }
+      responses:
+        '201':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Evento' } } }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Duplicado' }
+  /api/v1/eventos/id/{id}:
+    get:
+      summary: Consultar evento por ID
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Evento' } } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/v1/eventos/nombre/{nombre}:
+    get:
+      summary: Consultar evento por nombre
+      parameters:
+        - { name: nombre, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Evento' } } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/v1/eventos/{id}:
+    put:
+      summary: Editar evento
+      description: Requiere el rol ORGANIZADOR.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EventoSolicitud' } } }
+      responses:
+        '200':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Evento' } } }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    delete:
+      summary: Eliminar evento
+      description: Requiere el rol ORGANIZADOR.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '204': { description: Operación completada sin contenido }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /api/v1/eventos/agregar-participante/{idEvento}/{idParticipante}:
+    put:
+      summary: Asociación de participante en el starter
+      description: Requiere el rol ORGANIZADOR.
+      parameters:
+        - { name: idEvento, in: path, required: true, schema: { type: integer } }
+        - { name: idParticipante, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Operación completada sin contenido }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+  /api/v1/organizadores:
+    get:
+      summary: Listar organizadores
+      responses:
+        '200':
+          description: Operación completada
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Organizador' } } } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+    post:
+      summary: Crear organizador
+      description: Requiere el rol ORGANIZADOR.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OrganizadorSolicitud' } } }
+      responses:
+        '201':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Organizador' } } }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+  /api/v1/participantes:
+    get:
+      summary: Listar participantes
+      responses:
+        '200':
+          description: Operación completada
+          content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Participante' } } } }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+    post:
+      summary: Crear participante de evento
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ParticipanteSolicitud' } } }
+      responses:
+        '201':
+          description: Operación completada
+          content: { application/json: { schema: { $ref: '#/components/schemas/Participante' } } }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  responses:
+    SolicitudInvalida:
+      description: Solicitud inválida
+      content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+    NoAutenticado:
+      description: Credenciales incorrectas o token ausente, inválido o revocado
+      content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+    Prohibido:
+      description: El rol no permite la operación
+      content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+    NoEncontrado:
+      description: Recurso inexistente
+      content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+    Duplicado:
+      description: El recurso ya existe
+      content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } }
+  schemas:
+    Registro:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 1, maxLength: 255, pattern: '^\S+$' }
+        password: { type: string, minLength: 8, maxLength: 72, writeOnly: true }
+    Login:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 1, maxLength: 255 }
+        password: { type: string, minLength: 1, maxLength: 72, writeOnly: true }
+    Token:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string }
+    Usuario:
+      type: object
+      required: [id, username, rol]
+      properties:
+        id: { type: integer, format: int64 }
+        username: { type: string }
+        rol: { type: string, enum: [PARTICIPANTE, ORGANIZADOR] }
+    EventoSolicitud:
+      type: object
+      required: [nombre, organizadorId]
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 255 }
+        descripcion: { type: string, maxLength: 500 }
+        fechaInicio: { type: string, example: '2027-01-10T10:00:00' }
+        fechaFin: { type: string, example: '2027-01-10T12:00:00' }
+        organizadorId: { type: integer, format: int64, minimum: 1 }
+    Evento:
+      type: object
+      required: [id, nombre, fechaInicio, fechaFin, organizadorId]
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+        fechaInicio: { type: [string, 'null'] }
+        fechaFin: { type: [string, 'null'] }
+        organizadorId: { type: [integer, 'null'], format: int64 }
+    PaginaEventos:
+      type: object
+      required: [content, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/Evento' }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+    OrganizadorSolicitud:
+      type: object
+      required: [nombre]
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 255 }
+    Organizador:
+      type: object
+      required: [id, nombre]
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+    ParticipanteSolicitud:
+      type: object
+      required: [nombre, usuario, contrasenia, eventoId]
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 255 }
+        usuario: { type: string, minLength: 6, maxLength: 15 }
+        contrasenia: { type: string, minLength: 1, maxLength: 72, writeOnly: true }
+        eventoId: { type: integer, format: int64, minimum: 1 }
+    Participante:
+      type: object
+      required: [id, nombre, usuario]
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+        usuario: { type: string }
+    ApiError:
+      type: object
+      required: [timestamp, status, error, message, path]
+      properties:
+        timestamp: { type: string }
+        status: { type: integer }
+        error: { type: string }
+        message: { type: string }
+        path: { type: string }
